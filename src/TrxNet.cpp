@@ -31,7 +31,7 @@ namespace trxnet_detail {
 // ========================================================================
 TrxNet::TrxNet(UDP& udp, uint16_t port)
     : _udp(udp), _port(port), _discPort(port), _lastAnnounce(0), _msgId(1), _seenIdx(0),
-      _onPeerAdded(NULL), _onAnyTopic(NULL), _onNameConflict(NULL), _prio(NULL), _prioCount(0)
+      _onPeerAdded(NULL), _onAnyTopic(NULL), _onNameConflict(NULL), _nameTaken(false), _prio(NULL), _prioCount(0)
 {
     _name[0] = '\0';
     memset(_peers,   0, sizeof(_peers));
@@ -59,6 +59,7 @@ void TrxNet::begin(const char* name, size_t callerAbi) {
     }
     strncpy(_name, name, TRXNET_MAX_DEVICE_NAME - 1);
     _name[TRXNET_MAX_DEVICE_NAME - 1] = '\0';
+    _nameTaken = false;
     _udp.begin(_port);
     _sendDiscovery(DISC_PROBE, IPAddress(255, 255, 255, 255), _discPort);
     _lastAnnounce = millis();
@@ -208,6 +209,10 @@ void TrxNet::onNameConflict(TrxConflictCallback cb) {
     _onNameConflict = cb;
 }
 
+bool TrxNet::nameTaken() const {
+    return _nameTaken;
+}
+
 void TrxNet::setPriorityPrefixes(const char* const* prefixes, uint8_t count) {
     _prio      = prefixes;
     _prioCount = prefixes ? count : 0;
@@ -318,6 +323,13 @@ void TrxNet::_processDiscovery(IPAddress src, const uint8_t* buf, size_t len) {
     if (strcmp(name, _name) == 0) {
         // Our own name: our own looped-back broadcast, or a second device set to
         // the same NET_ID. Only the app knows its own addresses, so it sorts that out.
+        if (buf[2] == DISC_ANNOUNCE) _nameTaken = true;
+        // Tell a newcomer that its name is in use (since 1.10). Broadcast, not
+        // unicast: a device that derives its MAC from NET_ID shares MAC and
+        // usually IP with its twin, so a unicast reply would never reach it.
+        // An ANNOUNCE is not answered, so two such devices cannot ping-pong.
+        if (buf[2] == DISC_PROBE)
+            _sendDiscovery(DISC_ANNOUNCE, IPAddress(255, 255, 255, 255), _discPort);
         if (_onNameConflict) _onNameConflict(name, src, IPAddress(0, 0, 0, 0));
         return;
     }

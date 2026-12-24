@@ -289,6 +289,16 @@ Runs inside `loop()`; do not send from it. Details are in INTEGRATION.md §10c.
 
 ---
 
+### `bool nameTaken() const` *(since 1.10)*
+
+True once another device has announced **this node's own name** since `begin()`,
+so the node can refuse to run with a NET_ID already in use. Poll it for a second
+or so after `begin()`; a device on a library older than 1.10 shows up only with
+its periodic announce (30 s). Not usable on Linux, where own broadcasts loop
+back. Details are in INTEGRATION.md §10d.
+
+---
+
 ### `void onAnyTopic(TrxTopicCallback cb)`
 
 Register a **catch-all observer** fired for every topic that arrives, *before* the
@@ -700,7 +710,7 @@ On ATMEGA2560 (8 KB RAM) review RAM usage before raising these — `TRXNET_MAX_P
 
 ## Discovery protocol
 
-On `begin()` the device broadcasts a **PROBE** packet to `255.255.255.255` on the configured port. Every device that receives a PROBE replies with a unicast **ANNOUNCE**.
+On `begin()` the device broadcasts a **PROBE** packet to `255.255.255.255` on the configured port. Every device that receives a PROBE replies with a unicast **ANNOUNCE** (broadcast if the PROBE carries its own name, since v1.10).
 
 Every `TRXNET_ANNOUNCE_MS` (30 s) each device broadcasts an **ANNOUNCE** as a keepalive. A peer is removed from the table if no ANNOUNCE is received within `TRXNET_PEER_TIMEOUT_MS` (95 s, ~3 missed keepalives).
 

@@ -676,6 +676,29 @@ not send from it. Every `TrxPeer` gains `prevIp` + `ipChangedAt`, which grows
 `sizeof(TrxNet)`; the ABI guard (§10.1 B) catches a stale object. wifilt shows the
 conflict in SETUP → TrxNet.
 
+## 10d. Library extensions (shipped in v1.10)
+
+One **additive** member in **v1.10** (`TRXNET_VERSION >= 0x010A`); the packet
+format is unchanged:
+
+**`bool TrxNet::nameTaken() const`** — true once an ANNOUNCE carrying this node's
+own name has arrived since `begin()`: a running device already uses the NET_ID.
+A PROBE for the own name does not set it, because that comes from a newcomer, and
+the newcomer is the one to yield.
+
+Behaviour that changed with it: a PROBE carrying the receiver's **own** name, so
+far ignored, is answered with a **broadcast** ANNOUNCE. Unicast would not do: OI3
+derives its MAC from NET_ID, so two units with one NET_ID share MAC and usually
+IP. An ANNOUNCE is never answered, so there is no ping-pong.
+
+- A twin on 1.10+ is found within a round trip of `begin()`; an older one only by
+  its periodic announce, up to `TRXNET_ANNOUNCE_MS` later.
+- Not usable where the stack loops own broadcasts back (Linux): use
+  `onNameConflict()` there and compare the address.
+- `sizeof(TrxNet)` grew by the flag; the ABI guard (§10.1 B) catches a stale object.
+
+OI3 uses it to refuse to run with a NET_ID that is already on the network.
+
 ---
 
 ## 11. Per-device profiles

@@ -4,7 +4,7 @@
 
 // ---------- library version ----------
 // Bump on any API change. Apps may compile-check with #if TRXNET_VERSION >= ...
-#define TRXNET_VERSION 0x0109   // 1.09 — onNameConflict(): two devices announcing one name (wire-compatible)
+#define TRXNET_VERSION 0x010A   // 1.10 — nameTaken(): a PROBE for a name in use is answered (wire-compatible)
 
 // ---------- tuneable limits ----------
 // All values can be overridden by defining them before including this header.
@@ -278,6 +278,15 @@ public:
     // Passing NULL clears it. Only one slot.
     void onNameConflict(TrxConflictCallback cb);
 
+    // Since 1.10. True once an ANNOUNCE carrying this node's own name has arrived
+    // since begin(), i.e. a running device already uses it. begin() broadcasts a
+    // PROBE and a device on 1.10+ with the same name answers at once; an older one
+    // is heard only with its periodic announce (TRXNET_ANNOUNCE_MS). A PROBE for
+    // our name does not set this: that is a newcomer, and it is the one to yield.
+    // Not usable where the stack loops our own broadcasts back (Linux) -- use
+    // onNameConflict() there and compare the address.
+    bool nameTaken() const;
+
     // Protect high-value devices when the peer table (TRXNET_MAX_PEERS) is full.
     // `prefixes` is a caller-owned array of `count` name-prefix strings, matched
     // with strncmp — so "IC-705" matches "IC-705.01". When a peer whose name
@@ -365,6 +374,7 @@ private:
     TrxPeerCallback  _onPeerAdded;
     TrxTopicCallback _onAnyTopic;
     TrxConflictCallback _onNameConflict;
+    bool             _nameTaken;
 
     const char* const* _prio;        // caller-owned array of priority name prefixes
     uint8_t            _prioCount;
