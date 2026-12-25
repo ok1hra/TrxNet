@@ -60,6 +60,17 @@ void TrxNet::begin(const char* name, size_t callerAbi) {
     strncpy(_name, name, TRXNET_MAX_DEVICE_NAME - 1);
     _name[TRXNET_MAX_DEVICE_NAME - 1] = '\0';
     _nameTaken = false;
+    // Start at a random message ID. Peers remember our recent CON IDs (_seen), so
+    // counting from 1 after every reboot would make them ACK our first messages and
+    // drop them as retransmits of the ones sent before it. Since 1.11.
+    if (_msgId == 1) {
+#if defined(ESP32)
+        _msgId = (uint16_t)esp_random();
+#else
+        _msgId = (uint16_t)(micros() ^ (micros() >> 16));
+#endif
+        if (_msgId == 0) _msgId = 1;
+    }
     _udp.begin(_port);
     _sendDiscovery(DISC_PROBE, IPAddress(255, 255, 255, 255), _discPort);
     _lastAnnounce = millis();

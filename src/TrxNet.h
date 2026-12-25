@@ -4,7 +4,7 @@
 
 // ---------- library version ----------
 // Bump on any API change. Apps may compile-check with #if TRXNET_VERSION >= ...
-#define TRXNET_VERSION 0x010A   // 1.10 — nameTaken(): a PROBE for a name in use is answered (wire-compatible)
+#define TRXNET_VERSION 0x010B   // 1.11 — random first message ID, CON is not lost after a reboot (wire-compatible)
 
 // ---------- tuneable limits ----------
 // All values can be overridden by defining them before including this header.
