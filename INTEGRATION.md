@@ -406,8 +406,11 @@ how the Pi is doing, and the OI3 shows it in its LCD menu item "RPI".
 - Sent only by the native build, only on a Raspberry Pi, and only once a
   `LTX.*` peer on the sender's own address has been seen since start (sticky:
   when local-trx stops later the state keeps coming, with `LTX` clear).
-- To every `OI3.*` peer on **another** address with `publishTo` — local-trx's
-  FSK stand-in carries an `OI3.*` name on the Pi's own address.
+- With `publishTo`, only to the `OI3.*` that local-trx uses for CAT, CW or PTT
+  (`trxnet.peer` in its config), to none when it uses none; other OI3s on the
+  network have nothing to do with this Pi. Up to wifilt REV 20261224.3 it went
+  to every `OI3.*`. Never to the Pi's own address, where local-trx's FSK
+  stand-in carries an `OI3.*` name.
 - `TRX_NON`: every 5 s, at once on a change (at most once a second), and twice
   50 ms apart on the way down. The receiver ages it out on its own (OI3: RUN
   quiet for 15 s = offline), since TrxNet has no "peer left" event.
