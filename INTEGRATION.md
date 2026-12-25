@@ -709,18 +709,20 @@ so priority prefixes matter most there). All others are ESP32 (`= 24`).
 | Device | Platform | Role | Publishes | Subscribes | `publish_enable` default | `subscribe_enable` default | Priority default | Target bindings |
 |--------|----------|------|-----------|------------|--------------------------|----------------------------|------------------|-----------------|
 | **WIF** | ESP32 | pub + sub + commander | `/hz`; `/wl-host` (native build on a Pi, §7.4) | `/hz`, `/mode`, `/s-hz` | on | on | `OI3 ANT` | `TRX2/3_NET_ID` → OI3 `/s-cw`,`/s-hz` |
-| **OI3** | ATmega2560 | pub + sub | `/hz`, `/mode`, `/lptune`, `/ptt` | `/s-hz`, `/s-mode`, `/s-cw`, `/s-lptune`, `/s-ptt`, `/wl-host` | on | on | `705 ANT ROT` | — |
+| **OI3** | ATmega2560 | pub + sub | `/hz`, `/mode`, `/lptune`, `/ptt` | `/s-hz`, `/s-mode`, `/s-cw`, `/s-lptune`, `/s-ptt`, `/wl-host` | on | on | `WIF ANT ROT` | — |
 | **ROT** | ESP32 | pub + optional sub | `/azimuth`, `/elevation` | `/s-azimuth`, `/s-elevation` | on | **off** (legacy `TrxNetSubEnabled`) | `INK 705` | — |
 | **DIN** | ESP32 | sub + echo | `/gpio` (outputs + applied input) | `/s-gpio`, or one picked peer topic (SETUP-4) | on (echo) | on | `ANT` (+ source type auto-added) | — |
 | **WX**  | ESP32 | publisher-only | 7 WX topics | — | on | *(hidden)* | `INK` | — |
 | **INK** | ESP32 | subscriber-only | — | up to 8 arbitrary `/x` paths (dynamic) | *(hidden)* | on | type of mirrored source (`WX`/`ROT`/…) | — |
-| **ANT** | ESP32 | sub + commander | — | `/hz`, `/gpio` | *(hidden)* | on | `OI3 705` | `trxnetDinName` (picked on /setup) → DIN `/s-gpio` |
+| **ANT** | ESP32 | sub + commander | — | `/hz`, `/gpio` | *(hidden)* | on | `OI3 WIF` | `trxnetDinName` (picked on /setup) → DIN `/s-gpio` |
 | **LTX** | Linux/Windows C++ | sub + commander | — | `/hz`, `/mode`, `/ptt` — from the configured peer only (§6.2b) | *(hidden)* | on | — | `trxnet.peer` (picked by scan in its wizard) → `/s-hz`,`/s-mode`,`/s-cw`,`/s-ptt` |
 | **PA** | Linux/Python | pub + sub | `/pa-flags`, `/fwd`, `/ref`, `/swr`, `/band`, `/pa-temp`, `/pa-src` | `/hz`, `/s-on`, `/s-operate`, `/s-full`, `/s-tune` | on | **off** | `705 OI3` | — |
 
 Notes:
-- `705` in the priority defaults is WIFILT's name up to FW 20261224.3; those devices
-  still ship it, so with a newer WIFILT set `WIF` there by hand.
+- `705` in the priority defaults of ROT and PA is WIFILT's name up to FW 20261224.3;
+  with a newer WIFILT set `WIF` there by hand. OI3 and ANT default to `WIF` since
+  2026-12-25, but a value already stored (OI3's `oi3.cfg` on the SD card, ANT's
+  `/setup`) wins over the default and has to be changed too.
 - **INK** is the generalised subscriber: it maps N configured topic paths to
   trampoline callbacks and only displays. It has no publish direction, so
   `publish_enable` is hidden and its greeting behaviour is N/A.
