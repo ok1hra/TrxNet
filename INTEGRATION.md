@@ -10,7 +10,7 @@ specified in [README.md](README.md); this document sits one layer above and
 prescribes the *application-level contract*.
 
 It is derived from a survey of seven shipping implementations
-(705, OI3, ROT, DIN, WX, INK, ANT) and is intended to be the convergence target
+(WIF, OI3, ROT, DIN, WX, INK, ANT) and is intended to be the convergence target
 they are refactored toward.
 
 ---
@@ -39,7 +39,7 @@ the profile does not care, as long as the semantics match.
 Every device has a **type** and a **NET_ID**, combined into a network name.
 
 ```
-name = "<TYPE>.<NET_ID as 2-digit lowercase hex>"     e.g.  705.01, OI3.ff, ROT.0a
+name = "<TYPE>.<NET_ID as 2-digit lowercase hex>"     e.g.  WIF.01, OI3.ff, ROT.0a
 ```
 
 - **TYPE** is fixed by the firmware (a short 2–3 char string). It is **not** a
@@ -53,7 +53,7 @@ name = "<TYPE>.<NET_ID as 2-digit lowercase hex>"     e.g.  705.01, OI3.ff, ROT.
 
 | TYPE  | Device                              |
 |-------|-------------------------------------|
-| `705` | IC-705 Interface / QRPlog           |
+| `WIF` | WIFILT (`705` up to FW 20261224.3)   |
 | `OI3` | Open Interface III (k3ng CW keyer)  |
 | `ROT` | IP-rotator                          |
 | `DIN` | ETH DIN-rail dev kit (TrxNetSwitch) |
@@ -91,7 +91,7 @@ with a hard interlock.
    via `enable` MUST preserve its `net_id`, so the previously configured ID
    returns when it is re-enabled. (This is why a bare sentinel is not enough.)
 
-> **Rationale.** The sentinel alone (used today by 705/OI3) cannot express
+> **Rationale.** The sentinel alone (used today by WIF/OI3) cannot express
 > "disabled but remember my ID". A separate enable flag alone (WX byte 35) lets
 > a user create the nonsensical state *enabled with ID 0*. Combining them, with
 > the sentinel as a hard interlock over the flag, gives both a persistent ID and
@@ -143,7 +143,7 @@ on ESP32 (table = 24). It maps directly onto
 - Up to **8 prefixes**, each up to **4 characters** (`TRXNET_MAX_PRIO_PREFIX_LEN`).
 - Normalised: trim, collapse internal whitespace, upper-case, clamp each token to
   4 chars and the list to 8 tokens. Stored form == applied form.
-- Matched with `strncmp` (prefix match), so `"705"` matches `705.01`, `705.ff`, …
+- Matched with `strncmp` (prefix match), so `"WIF"` matches `WIF.01`, `WIF.ff`, …
 - Tokenised into a **stable buffer** whose lifetime ≥ the `TrxNet` object
   (spaces replaced by `\0`, pointer array handed to the library). The library
   keeps the pointers — they MUST NOT dangle.
@@ -153,7 +153,7 @@ on ESP32 (table = 24). It maps directly onto
 
 > **4 chars is enough.** Real names are `TYPE.NN` where TYPE is 2–3 chars, so a
 > 4-char prefix uniquely selects a type (and the README's 6-char `"IC-705"`
-> example is longer than any real name `705.01`).
+> example is longer than any real name `WIF.01`).
 
 ### Recommended library extension (see §10)
 
@@ -207,7 +207,7 @@ Notes:
 ### 6.2b More than one publisher of the same `/x` (MUST)
 
 A state topic is owned by *a* device, not by *the* device: `/hz` is published by
-both `705` and `OI3`, and any subscriber that follows it blindly follows
+both `WIF` and `OI3`, and any subscriber that follows it blindly follows
 whichever spoke last. A device that acts on a state topic — tunes to it, steps a
 rotator to it, switches an antenna on it — **MUST** therefore be able to
 restrict which peer it accepts that topic from, by name, and the setting **MUST**
@@ -255,7 +255,7 @@ canonical set is summarised here with its direction:
 | `/s-mode`   | sub | uint8     | commanded CI-V mode                   |
 | `/s-azimuth`/`/s-elevation` | sub | uint16 | commanded degrees          |
 | `/s-gpio`   | sub | uint8     | commanded 8-bit output map            |
-| `/s-cw`     | sub | char[]    | CW/text, `TRX_CON`; single byte `0xFF` (what `705` sends) or `0x03` = "stop sending" — OI3 acts on both; an earlier draft said `0x00` |
+| `/s-cw`     | sub | char[]    | CW/text, `TRX_CON`; single byte `0xFF` (what `WIF` sends) or `0x03` = "stop sending" — OI3 acts on both; an earlier draft said `0x00` |
 | `/s-ptt`    | sub | uint8     | 1 = key / renew the PTT lease, 0 = unkey now — `TRX_NON` only (§7.3) |
 | `/ptt`      | pub | uint8     | 0/1 — PTT state of the `/s-ptt` lease, to the commanding peer (§7.3) |
 | `/wl-host`  | pub | uint8[11+n] | state of the machine running native wifilt, to the OI3 (§7.4) |
@@ -312,7 +312,7 @@ here before use across devices.
 not be lost (`/s-cw`, greeting snapshots). `TRX_NON` (fire-and-forget) SHOULD be
 used for periodic telemetry where the next update supersedes a lost one.
 
-### 7.1 RTTY text stream — `/rtty1` `/rtty2` `/rtty-tx` (`705`, since FW 20260925)
+### 7.1 RTTY text stream — `/rtty1` `/rtty2` `/rtty-tx` (`WIF`, since FW 20260925)
 
 The interface publishes the text of both its RTTY decoders and every RTTY
 transmission for analysis on another device. Off by default (DATA → RTTY-ICOM →
@@ -345,7 +345,7 @@ A reference listener is `tools/rtty-stream-listen.py` (`RTY.fe`) in the wifilt
 repository; `tools/rtty-stream-record.py` (`RTY.01`) records `/rtty1` and
 `/rtty2` to two files per day for analysis.
 
-### 7.2 JTTY stream — `/jtty-rx` `/jtty-tx` (`705`, since FW 20261029)
+### 7.2 JTTY stream — `/jtty-rx` `/jtty-tx` (`WIF`, since FW 20261029)
 
 The same arrangement as §7.1 for the JTTY mode (WSJT-X 3.2's asynchronous
 4-GFSK keyboard mode): off by default (DATA → JTTY → SETTINGS → ADVANCED →
@@ -397,7 +397,7 @@ switch:
 The reference commander is `local-trx` (`LTX`, wifilt repository); the
 reference target is the OI3 keyer firmware.
 
-### 7.4 Host state — `/wl-host` (`705` native → `OI3`, since FW 20261112)
+### 7.4 Host state — `/wl-host` (`WIF` native → `OI3`, since FW 20261112)
 
 A Raspberry Pi running the native wifilt build together with `local-trx`, with
 an OI3 as local-trx's CAT/CW/PTT, usually has no screen. wifilt tells the OI3
@@ -483,7 +483,7 @@ JSON keys, so the TrxNet Monitor, NodeRed and companion UIs read one shape:
 
 ```json
 {
-  "self": { "name": "705.01", "port": 5683, "enabled": true,
+  "self": { "name": "WIF.01", "port": 5683, "enabled": true,
             "publishOn": true, "subscribeOn": true,
             "peerCount": 3, "peerMax": 24, "tableFull": false },
   "peers": [
@@ -505,7 +505,7 @@ still surface `name`, reachability (age), and the `priority` mark.
 Some devices send **directed** commands to a *named* peer via `publishTo()`,
 distinct from broadcast `publish()`:
 
-- 705 → OI3 keyer(s): `publishTo(OI3.<id>, "/s-cw"|"/s-hz", …)` (settings
+- WIF → OI3 keyer(s): `publishTo(OI3.<id>, "/s-cw"|"/s-hz", …)` (settings
   `TRX2_NET_ID`, `TRX3_NET_ID`)
 - ANT → DIN: `publishTo(DIN.<id>, "/s-gpio", …)` (setting `trxnetDinName`)
 
@@ -708,7 +708,7 @@ so priority prefixes matter most there). All others are ESP32 (`= 24`).
 
 | Device | Platform | Role | Publishes | Subscribes | `publish_enable` default | `subscribe_enable` default | Priority default | Target bindings |
 |--------|----------|------|-----------|------------|--------------------------|----------------------------|------------------|-----------------|
-| **705** | ESP32 | pub + sub + commander | `/hz`; `/wl-host` (native build on a Pi, §7.4) | `/hz`, `/mode`, `/s-hz` | on | on | `OI3 ANT` | `TRX2/3_NET_ID` → OI3 `/s-cw`,`/s-hz` |
+| **WIF** | ESP32 | pub + sub + commander | `/hz`; `/wl-host` (native build on a Pi, §7.4) | `/hz`, `/mode`, `/s-hz` | on | on | `OI3 ANT` | `TRX2/3_NET_ID` → OI3 `/s-cw`,`/s-hz` |
 | **OI3** | ATmega2560 | pub + sub | `/hz`, `/mode`, `/lptune`, `/ptt` | `/s-hz`, `/s-mode`, `/s-cw`, `/s-lptune`, `/s-ptt`, `/wl-host` | on | on | `705 ANT ROT` | — |
 | **ROT** | ESP32 | pub + optional sub | `/azimuth`, `/elevation` | `/s-azimuth`, `/s-elevation` | on | **off** (legacy `TrxNetSubEnabled`) | `INK 705` | — |
 | **DIN** | ESP32 | sub + echo | `/gpio` (outputs + applied input) | `/s-gpio`, or one picked peer topic (SETUP-4) | on (echo) | on | `ANT` (+ source type auto-added) | — |
@@ -719,6 +719,8 @@ so priority prefixes matter most there). All others are ESP32 (`= 24`).
 | **PA** | Linux/Python | pub + sub | `/pa-flags`, `/fwd`, `/ref`, `/swr`, `/band`, `/pa-temp`, `/pa-src` | `/hz`, `/s-on`, `/s-operate`, `/s-full`, `/s-tune` | on | **off** | `705 OI3` | — |
 
 Notes:
+- `705` in the priority defaults is WIFILT's name up to FW 20261224.3; those devices
+  still ship it, so with a newer WIFILT set `WIF` there by hand.
 - **INK** is the generalised subscriber: it maps N configured topic paths to
   trampoline callbacks and only displays. It has no publish direction, so
   `publish_enable` is hidden and its greeting behaviour is N/A.
@@ -735,7 +737,7 @@ Notes:
 Snapshot of where the fleet stands against this profile.
 ✓ = conforms, ✗ = diverges (needs migration), ~ = partial, N/A = not applicable.
 
-| Requirement | 705 | OI3 | ROT | DIN | WX | INK | ANT |
+| Requirement | WIF | OI3 | ROT | DIN | WX | INK | ANT |
 |-------------|:---:|:---:|:---:|:---:|:--:|:---:|:---:|
 | §3 `net_id`+`enable` interlock | ~¹ | ~¹ | ~¹ | ✗² | ✗³ | ✗⁴ | ~¹ |
 | §4 canonical setting names | ~ | ~ | ~ | ✗ | ✗ | ✗ | ~ |

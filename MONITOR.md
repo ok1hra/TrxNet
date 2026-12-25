@@ -87,7 +87,7 @@ One row per discovered device. Click a row to expand its detail card.
 
 **Collapsed row:**
 ```
-▶ 705.01   192.168.1.42:5683   8s ago   pkts:142   [INJECT]
+▶ WIF.01   192.168.1.42:5683   8s ago   pkts:142   [INJECT]
 ```
 
 **Expanded card:**

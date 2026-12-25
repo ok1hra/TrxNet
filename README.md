@@ -43,7 +43,7 @@ Arduino IDE will find it automatically on next restart.
 ```cpp
 // Type and ID are separate so each can come from EEPROM / config menu.
 // NET_ID 0x00 is reserved as "disabled" sentinel — do not use as a real device ID.
-char deviceType[16] = "705";        // device type prefix, e.g. "OI3", "705", "ROT"
+char deviceType[16] = "WIF";        // device type prefix, e.g. "OI3", "WIF", "ROT"
 char deviceId[8]    = "01";
 char deviceName[TRXNET_MAX_DEVICE_NAME];  // assembled in setup()
 
@@ -96,7 +96,7 @@ Call once, **after** WiFi/Ethernet is connected and the device name is known.
 
 | Parameter | Description |
 |-----------|-------------|
-| `name`    | Device identity string assembled at runtime, e.g. `"705.01"` or `"OI3.ff"`. Max 31 chars. Two devices with the same name are treated as one. Typically built as `snprintf(buf, sizeof(buf), "%s.%02x", deviceType, netId)`. **NET_ID `0x00` is reserved as "disabled" — do not call `begin()` when NET_ID is 0.** |
+| `name`    | Device identity string assembled at runtime, e.g. `"WIF.01"` or `"OI3.ff"`. Max 31 chars. Two devices with the same name are treated as one. Typically built as `snprintf(buf, sizeof(buf), "%s.%02x", deviceType, netId)`. **NET_ID `0x00` is reserved as "disabled" — do not call `begin()` when NET_ID is 0.** |
 
 ---
 
@@ -389,7 +389,7 @@ byte without a separate enable flag.
 ```cpp
 uint8_t NET_ID = EEPROM.read(NET_ID_ADDR);
 if (NET_ID != 0x00) {
-    snprintf(deviceName, sizeof(deviceName), "705.%02x", NET_ID);
+    snprintf(deviceName, sizeof(deviceName), "WIF.%02x", NET_ID);
     net.begin(deviceName);
 }
 ```
@@ -398,15 +398,15 @@ if (NET_ID != 0x00) {
 
 | Type prefix | Example name | Description |
 |-------------|-------------|-------------|
-| `705` | `705.01` | IC-705 Interface — publishes `/freq`, `/mode`, `/flags`; subscribes `/s-hz`, `/s-mode`. On request publishes RTTY text `/rtty1`, `/rtty2`, `/rtty-tx` to peers that subscribe with `/s-rtty` ([INTEGRATION.md §7.1](INTEGRATION.md)), and JTTY `/jtty-rx`, `/jtty-tx` to peers that subscribe with `/s-jtty` ([§7.2](INTEGRATION.md)) |
+| `WIF` | `WIF.01` | WIFILT (up to FW 20261224.3 `705`) — publishes `/freq`, `/mode`, `/flags`; subscribes `/s-hz`, `/s-mode`. On request publishes RTTY text `/rtty1`, `/rtty2`, `/rtty-tx` to peers that subscribe with `/s-rtty` ([INTEGRATION.md §7.1](INTEGRATION.md)), and JTTY `/jtty-rx`, `/jtty-tx` to peers that subscribe with `/s-jtty` ([§7.2](INTEGRATION.md)) |
 | `OI3` | `OI3.ff` | k3ng CW keyer — publishes `/hz`, `/mode`, `/ptt`; subscribes `/s-hz`, `/s-mode`, `/s-cw`, `/s-ptt` (PTT lease, [INTEGRATION.md §7.3](INTEGRATION.md)) |
 | `LTX` | `LTX.01` | local-trx (wifilt) — PC sound card for audio, rig control through a picked peer: subscribes `/hz`, `/mode`, `/ptt` from it, sends it `/s-hz`, `/s-mode`, `/s-cw`, `/s-ptt`. Listens on 5684 beside a native wifilt (`setDiscoveryPort()`, v1.08) |
 | `ROT` | `ROT.01` | IP-rotator — publishes `/azimuth`, `/elevation`; subscribes `/s-azimuth`, `/s-elevation` |
 | `DIN` | `DIN.01` | ETH DIN rail dev kit — subscribes `/s-gpio` (8 input bits); publishes `/gpio` (2 bytes: output state, applied input) |
 | `WX` | `WX.01` | ESP32-POE weather station — publishes `/temp`, `/hum`, `/press`, `/rain`, `/winddir`, `/windavg`, `/windmax` (publish-only) |
 | `PA` | `PA.01` | EXPERT 1K-FA linear amplifier — publishes `/pa-flags`, `/fwd`, `/ref`, `/swr`, `/band`, `/pa-temp`, `/pa-src`; subscribes `/hz`, `/s-on`, `/s-operate`, `/s-full`, `/s-tune`. A Python peer, not firmware: the amplifier's serial protocol is spoken by a daemon on a Linux box |
-| `RTY` | `RTY.01` | RTTY text-stream listener / recorder (wifilt `tools/rtty-stream-listen.py`, `rtty-stream-record.py`) — subscribes `/s-rtty`, receives `/rtty1`, `/rtty2`, `/rtty-tx` from a `705`. A Python peer |
-| `JTY` | `JTY.fe` | JTTY stream listener (wifilt `tools/jtty-stream-listen.py`) — subscribes `/s-jtty`, receives `/jtty-rx`, `/jtty-tx` from a `705`. A Python peer |
+| `RTY` | `RTY.01` | RTTY text-stream listener / recorder (wifilt `tools/rtty-stream-listen.py`, `rtty-stream-record.py`) — subscribes `/s-rtty`, receives `/rtty1`, `/rtty2`, `/rtty-tx` from a `WIF`. A Python peer |
+| `JTY` | `JTY.fe` | JTTY stream listener (wifilt `tools/jtty-stream-listen.py`) — subscribes `/s-jtty`, receives `/jtty-rx`, `/jtty-tx` from a `WIF`. A Python peer |
 
 Device type prefixes are arbitrary strings — the library does not interpret them. The table above documents the convention used across the remoteQTH device family.
 
